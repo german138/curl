@@ -114,6 +114,14 @@ while(@ARGV) {
     $PREFIX =~ s/\.prm$//;
     # an "expired" certificate ends its validity the moment it is issued
     my $days = ($PREFIX =~ /-expired$/) ? 0 : $DURATION;
+    my $cacert = "$CAPREFIX-ca.cacert";
+    my $cakey = "$CAPREFIX-ca.key";
+    my @chain = ("$SRCDIR/$PREFIX.prm", "$PREFIX.key", "$PREFIX.crt");
+    if($PREFIX =~ /-expired-inter$/) {
+        $cacert = "$CAPREFIX-inter-expired.crt";
+        $cakey = "$CAPREFIX-inter-expired.key";
+        push @chain, $cacert;
+    }
 
     # pseudo-secrets
     system($OPENSSL, ('genpkey', '-algorithm', 'EC', '-pkeyopt', "ec_paramgen_curve:$KEYSIZE", '-pkeyopt', 'ec_param_enc:named_curve',
@@ -124,7 +132,7 @@ while(@ARGV) {
     system($OPENSSL, ('pkey', '-in', "$PREFIX.key", '-pubout', '-outform', 'DER', '-out', "$PREFIX.pub.der"));
     system($OPENSSL, ('pkey', '-in', "$PREFIX.key", '-pubout', '-outform', 'PEM', '-out', "$PREFIX.pub.pem"));
     redir(">$PREFIX.crt", '2>', $OPENSSL, ('x509', '-sha256', '-extfile', "$SRCDIR/$PREFIX.prm", '-days', $days,
-        '-req', '-CA', "$CAPREFIX-ca.cacert", '-CAkey', "$CAPREFIX-ca.key", '-CAcreateserial', '-in', "$PREFIX.csr"));
+        '-req', '-CA', $cacert, '-CAkey', $cakey, '-CAserial', "$CAPREFIX-ca.srl", '-CAcreateserial', '-in', "$PREFIX.csr"));
 
     # revoke server cert
     if(open($fh, '>', "$CAPREFIX-ca.cnt")) {
@@ -142,7 +150,7 @@ while(@ARGV) {
     chmod 0600, "$PREFIX.pem";
     if(open($fh, '>>', "$PREFIX.pem")) {
         my $fi;
-        print $fh do { local $/; open $fi, '<', $_ and <$fi> } for("$SRCDIR/$PREFIX.prm", "$PREFIX.key", "$PREFIX.crt");
+        print $fh do { local $/; open $fi, '<', $_ and <$fi> } for(@chain);
         close($fh);
     }
 

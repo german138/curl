@@ -30,10 +30,12 @@ CERTCONFIG_CA = \
 CERTCONFIGS = \
   test-client-cert.prm \
   test-client-eku-only.prm \
+  test-inter-expired.prm \
   test-localhost.prm \
   test-localhost.nn.prm \
   test-localhost0h.prm \
   test-localhost-expired.prm \
+  test-localhost-expired-inter.prm \
   test-localhost-san-first.prm \
   test-localhost-san-last.prm
 
@@ -53,6 +55,18 @@ GENERATEDCERTS = \
   test-client-eku-only.pem \
   test-client-eku-only.pub.der \
   test-client-eku-only.pub.pem \
+  test-inter-expired.crl \
+  test-inter-expired.crt \
+  test-inter-expired.key \
+  test-inter-expired.pem \
+  test-inter-expired.pub.der \
+  test-inter-expired.pub.pem \
+  test-localhost-expired-inter.crl \
+  test-localhost-expired-inter.crt \
+  test-localhost-expired-inter.key \
+  test-localhost-expired-inter.pem \
+  test-localhost-expired-inter.pub.der \
+  test-localhost-expired-inter.pub.pem \
   test-localhost-expired.crl \
   test-localhost-expired.crt \
   test-localhost-expired.key \
