@@ -3351,6 +3351,29 @@ CURLcode Curl_ssl_setup_x509_store(struct Curl_cfilter *cf,
   return result;
 }
 
+/* A resumed handshake does not verify the peer certificate again, the
+ * verify result is the one kept in the session. The validity period of
+ * that certificate may have ended since. */
+static bool ossl_session_cert_expired(SSL_SESSION *ssl_session)
+{
+  X509 *cert = SSL_SESSION_get0_peer(ssl_session);
+
+  if(!cert)
+    return FALSE;
+#if defined(LIBRESSL_VERSION_NUMBER) && LIBRESSL_VERSION_NUMBER < 0x3050000fL
+  /* no ASN1_TIME_diff() */
+  return X509_cmp_current_time(X509_get0_notAfter(cert)) <= 0;
+#else
+  {
+    int days, secs;
+
+    if(!ASN1_TIME_diff(&days, &secs, NULL, X509_get0_notAfter(cert)))
+      return TRUE;
+    return (days <= 0) && (secs <= 0);
+  }
+#endif
+}
+
 static bool ossl_apply_session(
   struct ossl_ctx *octx,
   struct Curl_cfilter *cf,
@@ -3387,6 +3410,11 @@ static bool ossl_apply_session(
         /* Session was from unverified connection, cannot reuse here */
         SSL_set_session(octx->ssl, NULL);
         infof(data, "SSL session not peer verified, not reusing");
+      }
+      else if(conn_cfg->verifypeer && ossl_session_cert_expired(ssl_session)) {
+        /* Do a full handshake, verifying the certificate the peer has now */
+        SSL_set_session(octx->ssl, NULL);
+        infof(data, "SSL session peer certificate expired, not reusing");
       }
       else {
         infof(data, "SSL reusing session with ALPN '%s'",

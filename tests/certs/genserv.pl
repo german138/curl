@@ -112,6 +112,8 @@ open($fh, '>>', "$CAPREFIX-ca.db") and close($fh);  # for revoke server cert
 while(@ARGV) {
     $PREFIX = shift @ARGV;
     $PREFIX =~ s/\.prm$//;
+    # an "expired" certificate ends its validity the moment it is issued
+    my $days = ($PREFIX =~ /-expired$/) ? 0 : $DURATION;
 
     # pseudo-secrets
     system($OPENSSL, ('genpkey', '-algorithm', 'EC', '-pkeyopt', "ec_paramgen_curve:$KEYSIZE", '-pkeyopt', 'ec_param_enc:named_curve',
@@ -121,7 +123,7 @@ while(@ARGV) {
 
     system($OPENSSL, ('pkey', '-in', "$PREFIX.key", '-pubout', '-outform', 'DER', '-out', "$PREFIX.pub.der"));
     system($OPENSSL, ('pkey', '-in', "$PREFIX.key", '-pubout', '-outform', 'PEM', '-out', "$PREFIX.pub.pem"));
-    redir(">$PREFIX.crt", '2>', $OPENSSL, ('x509', '-sha256', '-extfile', "$SRCDIR/$PREFIX.prm", '-days', $DURATION,
+    redir(">$PREFIX.crt", '2>', $OPENSSL, ('x509', '-sha256', '-extfile', "$SRCDIR/$PREFIX.prm", '-days', $days,
         '-req', '-CA', "$CAPREFIX-ca.cacert", '-CAkey', "$CAPREFIX-ca.key", '-CAcreateserial', '-in', "$PREFIX.csr"));
 
     # revoke server cert
@@ -144,5 +146,5 @@ while(@ARGV) {
         close($fh);
     }
 
-    print "Certificate generated: CA=$CAPREFIX ${DURATION}days $KEYSIZE $PREFIX\n";
+    print "Certificate generated: CA=$CAPREFIX ${days}days $KEYSIZE $PREFIX\n";
 }
