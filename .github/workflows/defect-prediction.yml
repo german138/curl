@@ -1,4 +1,4 @@
-name: Software Defect Prediction
+name: Software Defect Prediction (v0.1.4, archived)
 
 on:
   # Schedule intentionally omitted for initial testing — enable it in Step 8.
